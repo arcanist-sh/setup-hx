@@ -1,0 +1,34 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: hx
+        uses: ./
+      - shell: bash
+        run: |
+          hx --version
+          test -n "${{ steps.hx.outputs.version }}"
+
+  pinned-with-ghc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          version: "0.11.0"
+          ghc-version: "9.10.3"
+      - run: |
+          hx --version | grep -F 0.11.0
+          ghc --numeric-version | grep -Fx 9.10.3

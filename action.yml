@@ -1,0 +1,66 @@
+name: Setup hx
+description: Install hx, the Haskell toolchain, and optionally GHC through it.
+author: arcanist.sh
+branding:
+  icon: package
+  color: purple
+
+inputs:
+  version:
+    description: hx version to install, such as "0.11.0", or "latest".
+    default: latest
+  ghc-version:
+    description: >
+      GHC version to install through `hx toolchain install` and put on PATH,
+      such as "9.10.3". Empty installs no GHC.
+    default: ""
+  cache:
+    description: >
+      Cache the GHC toolchain, hx's caches and the downloaded packages between
+      runs, keyed by the OS, the hx and GHC versions and the hx.lock files.
+    default: "true"
+  github-token:
+    description: Token for the GitHub API calls that resolve "latest".
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The hx version installed.
+    value: ${{ steps.install.outputs.version }}
+  path:
+    description: The directory holding the hx binary.
+    value: ${{ steps.install.outputs.path }}
+  ghc-version:
+    description: The GHC version installed, if any.
+    value: ${{ inputs.ghc-version }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        HX_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+
+    - if: inputs.cache == 'true'
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.hx/toolchains
+          ~/.cache/hx
+          ~/Library/Caches/io.raskell.hx
+          ~/.cabal/packages
+        key: hx-${{ runner.os }}-${{ runner.arch }}-${{ steps.install.outputs.version }}-ghc${{ inputs.ghc-version }}-${{ hashFiles('**/hx.lock') }}
+        restore-keys: |
+          hx-${{ runner.os }}-${{ runner.arch }}-${{ steps.install.outputs.version }}-ghc${{ inputs.ghc-version }}-
+
+    - if: inputs.ghc-version != ''
+      shell: bash
+      env:
+        GHC_VERSION: ${{ inputs.ghc-version }}
+      run: |
+        set -euo pipefail
+        hx toolchain install --ghc "$GHC_VERSION" --set
+        echo "$HOME/.hx/toolchains/ghc/$GHC_VERSION/bin" >> "$GITHUB_PATH"
