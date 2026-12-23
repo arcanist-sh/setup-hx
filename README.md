@@ -1,6 +1,8 @@
-# setup-hx
+<a href="https://arcanist.sh/hx/">
+  <img src=".github/assets/banner.png" alt="setup-hx, a GitHub Action: hx and GHC in CI, in one step.">
+</a>
 
-Install [hx](https://hx.arcanist.sh), the Haskell toolchain, in a GitHub Actions workflow, and
+Install [hx](https://arcanist.sh/hx/), the Haskell toolchain, in a GitHub Actions workflow, and
 optionally a GHC through it.
 
 ```yaml
