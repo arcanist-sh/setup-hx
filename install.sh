@@ -50,7 +50,16 @@ if [ ! -x "$dest/hx" ] && [ ! -f "$dest/hx.exe" ]; then
   fi
   mkdir -p "$dest"
   if [ "$ext" = zip ]; then
-    unzip -q -o "$work/$asset" -d "$dest"
+    # The Git Bash on GitHub's Windows runners no longer ships unzip; Windows' own
+    # tar.exe (bsdtar) reads zip archives, and PowerShell is the last resort.
+    if command -v unzip >/dev/null; then
+      unzip -q -o "$work/$asset" -d "$dest"
+    elif [ -x /c/Windows/System32/tar.exe ]; then
+      /c/Windows/System32/tar.exe -xf "$(cygpath -w "$work/$asset")" -C "$(cygpath -w "$dest")"
+    else
+      powershell.exe -NoProfile -Command \
+        "Expand-Archive -Force -LiteralPath '$(cygpath -w "$work/$asset")' -DestinationPath '$(cygpath -w "$dest")'"
+    fi
   else
     tar -xzf "$work/$asset" -C "$dest"
   fi
